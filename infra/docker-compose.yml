@@ -1,0 +1,32 @@
+version: '3.8'
+services:
+  app-blue:
+    build:
+      context: ../PWA-server
+    container_name: app-blue
+    environment:
+      - BG_COLOR=blue
+      - PORT=3001
+    ports:
+      - "3001:3001"
+
+  app-green:
+    build:
+      context: ../PWA-server
+    container_name: app-green
+    environment:
+      - BG_COLOR=green
+      - PORT=3002
+    ports:
+      - "3002:3001"
+
+  nginx:
+    image: nginx:stable
+    container_name: nginx-proxy
+    volumes:
+      - ../nginx/confs:/etc/nginx/conf.d:ro
+    ports:
+      - "8080:80"
+    depends_on:
+      - app-blue
+      - app-green

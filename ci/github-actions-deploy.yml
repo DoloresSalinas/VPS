@@ -1,0 +1,49 @@
+name: CI/CD - Build & Deploy
+on:
+push:
+branches: [ main ]
+
+
+jobs:
+build-and-deploy:
+runs-on: ubuntu-latest
+steps:
+- name: Checkout
+uses: actions/checkout@v4
+
+
+- name: Set up QEMU
+uses: docker/setup-qemu-action@v2
+
+
+- name: Set up Docker Buildx
+uses: docker/setup-buildx-action@v2
+
+
+- name: Build and push Blue image
+uses: docker/build-push-action@v4
+with:
+context: ./app
+push: true
+tags: ${{ secrets.DOCKERHUB_USERNAME }}/bg-demo:blue-${{ github.sha }}
+
+
+- name: Build and push Green image
+uses: docker/build-push-action@v4
+with:
+context: ./app
+push: true
+tags: ${{ secrets.DOCKERHUB_USERNAME }}/bg-demo:green-${{ github.sha }}
+
+
+- name: Deploy to server (SSH)
+uses: appleboy/ssh-action@v0.1.10
+with:
+host: ${{ secrets.SRV_HOST }}
+username: ${{ secrets.SRV_USER }}
+key: ${{ secrets.SRV_SSH_KEY }}
+port: ${{ secrets.SRV_PORT }}
+script: |
+# decidir target: por ejemplo deploy green
+IMAGE=${{ secrets.DOCKERHUB_USERNAME }}/bg-demo:green-${{ github.sha }}
+/home/${{ secrets.SRV_USER }}/deploy-remote.sh green $IMAGE
